@@ -36,7 +36,8 @@
       "allowToChangeInstallationDirectory": true
     },
     "copyright": "Copyright © Sebastián Herrera",
-    "icon": "build/icon.png"
+    "icon": "build/icon.png",
+    "electronVersion": "33.4.11"
   },
   "author": "Sebastián Herrera <https://mrnode.live>",
   "homepage": "https://mrnode.live/",

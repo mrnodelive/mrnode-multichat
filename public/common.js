@@ -1,6 +1,6 @@
 const PLATFORMS = {
-  twitch: { name: 'Twitch', ready: true, hint: 'canal o https://www.twitch.tv/canal' },
-  youtube: { name: 'YouTube', ready: true, hint: 'https://www.youtube.com/watch?v=…  o  @canal' },
+  twitch: { name: 'Twitch', ready: true, local: true, hint: 'canal o https://www.twitch.tv/canal' },
+  youtube: { name: 'YouTube', ready: true, local: true, hint: 'https://www.youtube.com/watch?v=…  o  @canal' },
   kick: { name: 'Kick', ready: true, hint: 'canal o https://kick.com/canal' },
   tiktok: { name: 'TikTok', ready: true, hint: '@usuario o https://www.tiktok.com/@usuario/live' },
   facebook: { name: 'Facebook Live', ready: false, hint: '' },
@@ -61,3 +61,13 @@ function connectWS(onMsg) {
   ws.onmessage = e => onMsg(JSON.parse(e.data));
   ws.onclose = () => setTimeout(() => connectWS(onMsg), 2000);
 }
+
+const LOCAL = !!window.Capacitor || /[?&]local=1/.test(location.search);
+const serverHub = {
+  start: connectWS,
+  async add(platform, url) {
+    const r = await fetch('/api/add', { method: 'POST', body: JSON.stringify({ platform, url }) });
+    if (!r.ok) throw new Error((await r.json()).error);
+  },
+  remove: id => fetch('/api/remove', { method: 'POST', body: JSON.stringify({ id }) })
+};

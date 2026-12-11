@@ -5,3 +5,5 @@ dist/
 mobile/node_modules/
 mobile/android/
 .DS_Store
+mobile/www/*
+!mobile/www/.gitkeep

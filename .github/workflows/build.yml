@@ -30,7 +30,12 @@ jobs:
         with: { distribution: temurin, java-version: 17 }
       - run: npm install
         working-directory: mobile
-      - run: npx cap add android && npx cap sync android
+      - run: rm -f mobile/www/.gitkeep && cp -r public/. mobile/www/
+      - run: npx cap add android
+        working-directory: mobile
+      - run: npx capacitor-assets generate --android --iconBackgroundColor '#0d0d0d' --iconBackgroundColorDark '#0d0d0d'
+        working-directory: mobile
+      - run: npx cap sync android
         working-directory: mobile
       - run: ./gradlew assembleDebug
         working-directory: mobile/android

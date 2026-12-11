@@ -10,7 +10,16 @@ npm start
 Abre la app en una ventana de Edge o Chrome. YouTube y Kick se leen con ese mismo navegador, en una ventana oculta. Para cerrar todo, cierra la ventana de la app.
 
 ## Celular
-El celular se conecta al PC por la red Wi-Fi: abre `http://IP-DEL-PC:3737` en el navegador, o instala la app de Android (ver abajo) y escribe la IP.
+**La app de Android es independiente:** no necesita el PC. Instálala, agrega tus enlaces, activa el chatbot y listo. Se guardan los enlaces y las preferencias en el teléfono. La pantalla se mantiene encendida mientras la app está abierta, porque Android detiene las conexiones de las apps en segundo plano.
+
+| Plataforma | App de celular | App de PC |
+| --- | --- | --- |
+| Twitch | Sí | Sí |
+| YouTube (incluye Super Chats) | Sí | Sí |
+| Kick | Aún no | Sí |
+| TikTok (con regalos) | Aún no | Sí |
+
+Kick y TikTok se leen en el PC con métodos que el celular no puede hacer por sí solo. También puedes abrir `http://IP-DEL-PC:3737` en el navegador del móvil para ver el chat completo del PC.
 
 ## Voces del chatbot
 Usa las voces instaladas en el sistema. Gratis y mejores:
@@ -24,7 +33,7 @@ Usa las voces instaladas en el sistema. Gratis y mejores:
    - `MRnode Multichat Setup x.y.z.exe` (instalador) y la versión portable, para PC.
    - `MRnode-Multichat.apk`, para Android.
 
-El APK es de depuración. Para publicarlo en Google Play hay que firmarlo con tu propia llave. iPhone: usa la página web desde Safari.
+Para probar la app del celular en el navegador: `npm run web` y abre `http://localhost:3737/?local=1`. El APK es de depuración. Para publicarlo en Google Play hay que firmarlo con tu propia llave. iPhone: usa la página web desde Safari.
 
 ## Logos oficiales
 Copia `twitch.png`, `youtube.png`, `kick.png` y `tiktok.png` en `public/logos/` y la app los usa.

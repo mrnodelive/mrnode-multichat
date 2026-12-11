@@ -1,6 +1,6 @@
 <!doctype html><html lang="es"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1"><title>MRnode Multichat</title>
-<meta name="author" content="Sebastián Herrera"><link rel="icon" href="/logo.png">
+<meta name="author" content="Sebastián Herrera"><link rel="icon" href="/logo.png"><link rel="manifest" href="/manifest.webmanifest"><link rel="apple-touch-icon" href="/apple-touch-icon.png"><meta name="theme-color" content="#141414">
 <style>
 *{box-sizing:border-box}
 html,body{margin:0;height:100%;background:#0d0d0d;color:#e6e6e6;font:13px/1.4 "Segoe UI",Arial,sans-serif}
@@ -102,23 +102,30 @@ footer .sig{color:#888;flex:none}footer .don{display:flex;align-items:center;gap
  <div class="don"><span class="dtxt">Por si decides apoyarme</span><a class="b2 pp" target="_blank" rel="noopener" href="https://www.paypal.com/donate/?hosted_button_id=Z35UG2WYQ8KNC">Donar con PayPal</a></div>
 </footer>
 <script src="/common.js"></script>
+<script src="/parse.js"></script>
+<script src="/local.js"></script>
 <script>
 const $ = id => document.getElementById(id);
+const hub = LOCAL ? localHub : serverHub;
 let links = [], bot = JSON.parse(localStorage.getItem('bot') || '{}'), lanBase = location.origin;
 const main = document.querySelector('main');
 document.querySelectorAll('.tabs button').forEach(b => b.onclick = () => {
   document.querySelectorAll('.tabs button').forEach(x => x.classList.toggle('a', x === b));
   main.dataset.tab = b.dataset.t;
 });
-$('plat').innerHTML = Object.entries(PLATFORMS).map(([k, v]) => '<option value="' + k + '"' + (v.ready ? '' : ' disabled') + '>' + v.name + (v.ready ? '' : ' (pronto)') + '</option>').join('');
+$('plat').innerHTML = Object.entries(PLATFORMS).map(([k, v]) => {
+  const ok = LOCAL ? v.local : v.ready;
+  return '<option value="' + k + '"' + (ok ? '' : ' disabled') + '>' + v.name + (ok ? '' : (v.ready ? ' (solo PC)' : ' (pronto)')) + '</option>';
+}).join('');
+$('plat').value = Object.keys(PLATFORMS).find(k => LOCAL ? PLATFORMS[k].local : PLATFORMS[k].ready);
+if (LOCAL) { const o = $('obs'); if (o) o.remove(); }
 $('plat').onchange = () => { $('url').placeholder = PLATFORMS[$('plat').value].hint; };
 $('plat').onchange();
 $('addbtn').onclick = () => { $('addbox').hidden = !$('addbox').hidden; };
 $('addok').onclick = async () => {
   $('err').textContent = '';
-  const r = await fetch('/api/add', { method: 'POST', body: JSON.stringify({ platform: $('plat').value, url: $('url').value }) });
-  if (!r.ok) return $('err').textContent = (await r.json()).error;
-  $('url').value = ''; $('addbox').hidden = true;
+  try { await hub.add($('plat').value, $('url').value); $('url').value = ''; $('addbox').hidden = true; }
+  catch (e) { $('err').textContent = e.message; }
 };
 function drawLinks() {
   const l = $('list'); l.innerHTML = '';
@@ -131,7 +138,7 @@ function drawLinks() {
     const n = document.createElement('small'); n.textContent = k.note; u.appendChild(n);
     const s = document.createElement('span'); s.className = 'st ' + k.status;
     const x = document.createElement('button'); x.className = 'x'; x.textContent = '×'; x.title = 'Quitar';
-    x.onclick = () => fetch('/api/remove', { method: 'POST', body: JSON.stringify({ id: k.id }) });
+    x.onclick = () => hub.remove(k.id);
     d.append(u, s, x);
     l.appendChild(d);
   });
@@ -167,6 +174,7 @@ function loadVoices() {
   voices = all.filter(v => v.lang.toLowerCase().startsWith(lp));
   if (!voices.length) voices = all;
   $('voice').innerHTML = '';
+  if (!voices.length) { const o = document.createElement('option'); o.value = ''; o.textContent = 'Voz predeterminada del sistema'; $('voice').appendChild(o); }
   voices.forEach(v => { const o = document.createElement('option'); o.value = v.name; o.textContent = v.name.replace(/^Microsoft /, '') + ' (' + v.lang + ')'; $('voice').appendChild(o); });
   const sv = localStorage.getItem('voice');
   if (sv && voices.some(v => v.name === sv)) $('voice').value = sv;
@@ -205,7 +213,7 @@ function speak(m) {
   say(($('rname').checked ? m.user + ': ' : '') + text);
 }
 const chat = $('chat');
-connectWS(d => {
+hub.start(d => {
   if (d.type === 'links') { links = d.links; drawLinks(); }
   if (d.type === 'chat') {
     const near = chat.scrollHeight - chat.scrollTop - chat.clientHeight < 80;
@@ -216,6 +224,10 @@ connectWS(d => {
   }
 });
 buildLink();
+if (LOCAL && navigator.wakeLock) {
+  const wl = () => navigator.wakeLock.request('screen').catch(() => {});
+  wl(); document.addEventListener('visibilitychange', () => { if (!document.hidden) wl(); });
+}
 const ADS = [
   ['MRnode Chat', 'Mensajería descentralizada y cifrada de extremo a extremo, sin número ni correo. Para Windows y Android.'],
   ['MRNode Cast', 'Transmite la pantalla y el audio de tu Android a tu PC por WiFi.'],

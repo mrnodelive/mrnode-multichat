@@ -1,0 +1,44 @@
+{
+  "name": "mrnode-multichat",
+  "version": "0.3.0",
+  "description": "Chat unificado de TikTok, YouTube, Kick y Twitch con chatbot de voz",
+  "main": "main.js",
+  "scripts": {
+    "start": "node launch.js",
+    "web": "node server.js",
+    "electron": "electron ."
+  },
+  "dependencies": {
+    "puppeteer-core": "^23.0.0",
+    "tiktok-live-connector": "latest",
+    "ws": "^8.18.0"
+  },
+  "build": {
+    "appId": "com.mrnode.multichat",
+    "productName": "MRnode Multichat",
+    "files": [
+      "main.js",
+      "server.js",
+      "scraper.js",
+      "scripts.js",
+      "public/**",
+      "build/icon.png",
+      "package.json"
+    ],
+    "win": {
+      "target": [
+        "nsis",
+        "portable"
+      ]
+    },
+    "nsis": {
+      "oneClick": false,
+      "allowToChangeInstallationDirectory": true
+    },
+    "copyright": "Copyright © Sebastián Herrera",
+    "icon": "build/icon.png"
+  },
+  "author": "Sebastián Herrera <https://mrnode.live>",
+  "homepage": "https://mrnode.live/",
+  "license": "UNLICENSED"
+}

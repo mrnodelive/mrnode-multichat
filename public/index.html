@@ -1,0 +1,231 @@
+<!doctype html><html lang="es"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1"><title>MRnode Multichat</title>
+<meta name="author" content="Sebastián Herrera"><link rel="icon" href="/logo.png">
+<style>
+*{box-sizing:border-box}
+html,body{margin:0;height:100%;background:#0d0d0d;color:#e6e6e6;font:13px/1.4 "Segoe UI",Arial,sans-serif}
+body{display:flex;flex-direction:column}
+header{display:flex;align-items:center;gap:10px;padding:10px 14px;background:#141414;border-bottom:1px solid #2a2a2a}
+header img{display:block}header b{font-size:16px;color:#fff}header i{color:#d3212a;font-style:normal;font-weight:700;margin-left:4px}
+main{flex:1;display:flex;min-height:0}
+#chat{flex:1;overflow-y:auto;padding:10px 14px;min-width:0}
+.side{width:340px;flex:none;overflow-y:auto;background:#121212;border-left:1px solid #2a2a2a;padding:10px}
+.side section{margin-bottom:12px;border:1px solid #2a2a2a;border-radius:4px;background:#171717;padding:10px}
+h3{margin:0 0 8px;font-size:13px;color:#e0525a;font-weight:600}
+.msg{display:flex;align-items:flex-start;gap:7px;padding:3px 0}
+.logo{display:inline-flex;align-items:center;justify-content:center;border-radius:4px;font-weight:700;flex:none}
+.msg .logo{margin-top:1px}.user{font-weight:600}.txt{word-break:break-word}
+.emote{height:1.6em;vertical-align:middle}.bits{color:#ffd44d;font-weight:700;margin-right:4px}
+button,select,input[type=text]{font:inherit;color:#e6e6e6;background:#202020;border:1px solid #333;border-radius:3px;padding:6px 8px}
+button{cursor:pointer}button:hover{border-color:#6b1a1f}
+button.red{background:#b3141c;border-color:#b3141c;color:#fff;font-weight:600;width:100%}
+button.red:hover{background:#c91a23}
+input[type=text],select{width:100%}
+.row{display:flex;gap:6px;align-items:center;margin:6px 0}
+.link{display:flex;align-items:center;gap:8px;padding:6px 0;border-top:1px solid #262626}
+.link .u{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.link small{display:block;color:#888}
+.st{width:8px;height:8px;border-radius:50%;flex:none}.ok{background:#3fb950}.warn{background:#d9a21b}.error{background:#e5484d}
+.x{padding:2px 7px}.empty{color:#888;margin:4px 0}
+#icons{display:flex;gap:16px;flex-wrap:wrap;margin-top:8px}
+.ic{display:flex;flex-direction:column;align-items:center;gap:5px;cursor:pointer}
+.dot{width:14px;height:14px;border-radius:50%;border:2px solid #b3141c;position:relative}
+.ic.on .dot::after{content:"";position:absolute;inset:2px;border-radius:50%;background:#b3141c}
+.ic:not(.on) .logo{opacity:.45}
+details summary{cursor:pointer;color:#e0525a;font-weight:600;margin-top:10px}
+label{display:block;margin:8px 0 3px;color:#aaa}
+.chk{display:flex;gap:6px;align-items:center;margin:8px 0;color:#e6e6e6}
+#olink{margin-top:8px;font-size:11px}
+.row button{flex:1}
+footer{display:flex;align-items:center;gap:14px;padding:8px 14px;background:#141414;border-top:1px solid #2a2a2a;font-size:12px}
+footer .ad{flex:1;display:flex;align-items:center;gap:10px;min-width:0;color:#bbb}
+footer .adl{color:#777;flex:none}#adtxt{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}#adtxt b{color:#e0525a}
+footer .sig{color:#888;flex:none}footer .don{display:flex;align-items:center;gap:10px;flex:none}footer .dtxt{color:#bbb}
+.b2{display:inline-block;flex:none;padding:5px 12px;border-radius:3px;background:#202020;border:1px solid #333;color:#e6e6e6;text-decoration:none;font-weight:600}
+.b2:hover{border-color:#6b1a1f}.b2.pp{background:#b3141c;border-color:#b3141c;color:#fff}
+.tabs{display:none}
+@media(max-width:800px){
+ .tabs{display:flex;background:#141414;border-bottom:1px solid #2a2a2a}
+ .tabs button{flex:1;border:0;border-bottom:2px solid transparent;border-radius:0;background:none;padding:10px 0;color:#999}
+ .tabs button.a{color:#fff;border-bottom-color:#b3141c}
+ .side{width:100%;border-left:0}
+ footer .ad,footer .sig{display:none}
+ footer{justify-content:center;padding:10px}
+ #obs{display:none}
+ main[data-tab=chat] .side,main[data-tab=links] #chat,main[data-tab=bot] #chat{display:none}
+ main[data-tab=links] #bot,main[data-tab=bot] #links{display:none}
+ main[data-tab=chat] #chat{display:block}
+}
+</style></head><body>
+<header><img src="/logo.png" alt="" width="30" height="30"><b>MRnode</b><i>MULTICHAT</i></header>
+<div class="tabs"><button class="a" data-t="chat">Chat</button><button data-t="links">Enlaces</button><button data-t="bot">Chatbot</button></div>
+<main data-tab="chat">
+ <div id="chat"></div>
+ <aside class="side">
+  <section id="links"><h3>Enlaces</h3>
+   <button class="red" id="addbtn">Agregar enlace</button>
+   <div id="addbox" hidden>
+    <label>Plataforma</label><select id="plat"></select>
+    <label>Enlace del directo o nombre del canal</label><input type="text" id="url" placeholder="canal o https://www.twitch.tv/canal">
+    <div class="row"><button class="red" id="addok">Conectar</button></div>
+    <div id="err" style="color:#e5484d"></div>
+   </div>
+   <div id="list"><p class="empty">Aún no hay enlaces.</p></div>
+  </section>
+  <section id="bot"><h3>Chatbot</h3>
+   <label>Idioma de lectura</label>
+   <select id="lang"><option value="es-ES">Español</option><option value="en-US">English</option><option value="pt-BR">Português</option><option value="fr-FR">Français</option><option value="it-IT">Italiano</option><option value="de-DE">Deutsch</option></select>
+   <label>Voz</label><select id="voice"></select>
+   <div class="row"><button id="v-f1">Femenina 1</button><button id="v-f2">Femenina 2</button></div>
+   <div class="row"><button id="v-m1">Masculina 1</button><button id="v-m2">Masculina 2</button></div>
+   <label>Velocidad: <span id="rtv">1</span></label><input type="range" id="rt" min="0.6" max="1.6" step="0.1" value="1" style="width:100%">
+   <label>Tono: <span id="ptv">1</span></label><input type="range" id="pt" min="0.5" max="1.8" step="0.1" value="1" style="width:100%">
+   <div class="row"><button id="vtest">Probar voz</button></div>
+   <div class="chk"><input type="checkbox" id="rname" checked><span>Decir el nombre de quien escribe</span></div>
+   <div id="icons"><p class="empty">Agrega un enlace para activar su lectura.</p></div>
+  </section>
+  <section id="obs"><h3>OBS</h3>
+   <button class="red" id="copy">Copiar enlace</button>
+   <input type="text" id="olink" readonly>
+   <details><summary>Settings</summary>
+    <label>Fondo</label><select id="bg"><option value="none">Sin fondo</option><option value="black">Negro</option><option value="white">Blanco</option></select>
+    <label>Opacidad: <span id="opv">100</span>%</label><input type="range" id="op" min="5" max="100" value="100" style="width:100%">
+    <div class="chk"><input type="checkbox" id="ol"><span>Letras con contorno</span></div>
+    <label>Tamaño de letra: <span id="fsv">22</span> px</label><input type="range" id="fs" min="14" max="48" value="22" style="width:100%">
+   </details>
+  </section>
+ </aside>
+</main>
+<footer>
+ <div class="ad"><span class="adl">Publicidad</span><span id="adtxt"></span><a class="b2" target="_blank" rel="noopener" href="https://mrnode.live/">Ir a la web</a></div>
+ <div class="sig">Creado por Sebastián Herrera</div>
+ <div class="don"><span class="dtxt">Por si decides apoyarme</span><a class="b2 pp" target="_blank" rel="noopener" href="https://www.paypal.com/donate/?hosted_button_id=Z35UG2WYQ8KNC">Donar con PayPal</a></div>
+</footer>
+<script src="/common.js"></script>
+<script>
+const $ = id => document.getElementById(id);
+let links = [], bot = JSON.parse(localStorage.getItem('bot') || '{}'), lanBase = location.origin;
+const main = document.querySelector('main');
+document.querySelectorAll('.tabs button').forEach(b => b.onclick = () => {
+  document.querySelectorAll('.tabs button').forEach(x => x.classList.toggle('a', x === b));
+  main.dataset.tab = b.dataset.t;
+});
+$('plat').innerHTML = Object.entries(PLATFORMS).map(([k, v]) => '<option value="' + k + '"' + (v.ready ? '' : ' disabled') + '>' + v.name + (v.ready ? '' : ' (pronto)') + '</option>').join('');
+$('plat').onchange = () => { $('url').placeholder = PLATFORMS[$('plat').value].hint; };
+$('plat').onchange();
+$('addbtn').onclick = () => { $('addbox').hidden = !$('addbox').hidden; };
+$('addok').onclick = async () => {
+  $('err').textContent = '';
+  const r = await fetch('/api/add', { method: 'POST', body: JSON.stringify({ platform: $('plat').value, url: $('url').value }) });
+  if (!r.ok) return $('err').textContent = (await r.json()).error;
+  $('url').value = ''; $('addbox').hidden = true;
+};
+function drawLinks() {
+  const l = $('list'); l.innerHTML = '';
+  if (!links.length) l.innerHTML = '<p class="empty">Aún no hay enlaces.</p>';
+  links.forEach(k => {
+    const d = document.createElement('div'); d.className = 'link';
+    d.appendChild(logo(k.platform, 22));
+    const u = document.createElement('div'); u.className = 'u';
+    u.textContent = k.label;
+    const n = document.createElement('small'); n.textContent = k.note; u.appendChild(n);
+    const s = document.createElement('span'); s.className = 'st ' + k.status;
+    const x = document.createElement('button'); x.className = 'x'; x.textContent = '×'; x.title = 'Quitar';
+    x.onclick = () => fetch('/api/remove', { method: 'POST', body: JSON.stringify({ id: k.id }) });
+    d.append(u, s, x);
+    l.appendChild(d);
+  });
+  const ic = $('icons'); ic.innerHTML = '';
+  const ps = [...new Set(links.map(k => k.platform))];
+  if (!ps.length) ic.innerHTML = '<p class="empty">Agrega un enlace para activar su lectura.</p>';
+  ps.forEach(p => {
+    const e = document.createElement('div'); e.className = 'ic' + (bot[p] ? ' on' : '');
+    e.title = PLATFORMS[p].name;
+    e.appendChild(logo(p, 32));
+    const dot = document.createElement('span'); dot.className = 'dot'; e.appendChild(dot);
+    e.onclick = () => { bot[p] = !bot[p]; localStorage.setItem('bot', JSON.stringify(bot)); drawLinks(); };
+    ic.appendChild(e);
+  });
+  buildLink();
+}
+function buildLink() {
+  const p = new URLSearchParams({ bg: $('bg').value, op: $('op').value, ol: $('ol').checked ? 1 : 0, fs: $('fs').value });
+  $('opv').textContent = $('op').value; $('fsv').textContent = $('fs').value;
+  $('olink').value = 'http://localhost:' + location.port + '/overlay?' + p;
+}
+['bg', 'op', 'ol', 'fs'].forEach(i => $(i).oninput = buildLink);
+$('copy').onclick = async () => { buildLink(); try { await navigator.clipboard.writeText($('olink').value); $('copy').textContent = 'Enlace copiado'; setTimeout(() => $('copy').textContent = 'Copiar enlace', 1500); } catch (e) { $('olink').select(); } };
+$('lang').value = localStorage.getItem('lang') || 'es-ES';
+const FEM = /sabina|helena|laura|elvira|dalia|salome|paulina|monica|lucia|elena|ximena|camila|zira|hazel|susan|jenny|aria|sonia|female|mujer|femen/i;
+const MAS = /raul|pablo|jorge|alvaro|diego|ricardo|gonzalo|david|mark|george|guy|ryan|carlos|andres|male|hombre|mascul/i;
+const gender = v => FEM.test(v.name) ? 'f' : MAS.test(v.name) ? 'm' : '?';
+let voices = [];
+const TTS = window.speechSynthesis;
+function loadVoices() {
+  if (!TTS) return;
+  const lp = $('lang').value.slice(0, 2), all = TTS.getVoices();
+  voices = all.filter(v => v.lang.toLowerCase().startsWith(lp));
+  if (!voices.length) voices = all;
+  $('voice').innerHTML = '';
+  voices.forEach(v => { const o = document.createElement('option'); o.value = v.name; o.textContent = v.name.replace(/^Microsoft /, '') + ' (' + v.lang + ')'; $('voice').appendChild(o); });
+  const sv = localStorage.getItem('voice');
+  if (sv && voices.some(v => v.name === sv)) $('voice').value = sv;
+}
+function saveVoice() {
+  localStorage.setItem('voice', $('voice').value); localStorage.setItem('rt', $('rt').value); localStorage.setItem('pt', $('pt').value);
+  $('rtv').textContent = $('rt').value; $('ptv').textContent = $('pt').value;
+}
+function say(text) {
+  if (!TTS) return;
+  const u = new SpeechSynthesisUtterance(text);
+  u.lang = $('lang').value; u.voice = voices.find(v => v.name === $('voice').value) || null;
+  u.rate = +$('rt').value; u.pitch = +$('pt').value;
+  TTS.speak(u);
+}
+function preset(g, n) {
+  const list = voices.filter(v => gender(v) === g), v = list[n] || list[0] || voices[0];
+  if (!v) return;
+  $('voice').value = v.name;
+  $('pt').value = list[n] ? (g === 'f' ? 1.1 : 0.9) : (g === 'f' ? (n ? 1.4 : 1.1) : (n ? 0.6 : 0.9));
+  $('rt').value = 1; saveVoice(); testVoice();
+}
+const testVoice = () => say($('lang').value.startsWith('es') ? 'Hola, así suena mi voz' : 'Hello, this is how my voice sounds');
+$('rt').value = localStorage.getItem('rt') || 1; $('pt').value = localStorage.getItem('pt') || 1;
+['voice', 'rt', 'pt'].forEach(i => $(i).oninput = saveVoice);
+$('v-f1').onclick = () => preset('f', 0); $('v-f2').onclick = () => preset('f', 1);
+$('v-m1').onclick = () => preset('m', 0); $('v-m2').onclick = () => preset('m', 1);
+$('vtest').onclick = testVoice;
+$('lang').onchange = () => { localStorage.setItem('lang', $('lang').value); loadVoices(); };
+if (TTS) TTS.onvoiceschanged = loadVoices;
+loadVoices(); saveVoice();
+function speak(m) {
+  if (!bot[m.platform] || !TTS || TTS.pending) return;
+  const text = m.parts.filter(p => p.t === 'text').map(p => p.v).join('').trim();
+  if (!text) return;
+  say(($('rname').checked ? m.user + ': ' : '') + text);
+}
+const chat = $('chat');
+connectWS(d => {
+  if (d.type === 'links') { links = d.links; drawLinks(); }
+  if (d.type === 'chat') {
+    const near = chat.scrollHeight - chat.scrollTop - chat.clientHeight < 80;
+    chat.appendChild(renderMsg(d.msg, 18));
+    while (chat.children.length > 300) chat.removeChild(chat.firstChild);
+    if (near) chat.scrollTop = chat.scrollHeight;
+    speak(d.msg);
+  }
+});
+buildLink();
+const ADS = [
+  ['MRnode Chat', 'Mensajería descentralizada y cifrada de extremo a extremo, sin número ni correo. Para Windows y Android.'],
+  ['MRNode Cast', 'Transmite la pantalla y el audio de tu Android a tu PC por WiFi.'],
+  ['MRnode voz', 'Censura palabras en tiempo real con pitidos o silencio y subtítulos para OBS.']
+];
+let adi = 0;
+function showAd() {
+  const a = ADS[adi++ % ADS.length], t = $('adtxt');
+  t.textContent = ''; const b = document.createElement('b'); b.textContent = a[0];
+  t.append(b, ' · ' + a[1]);
+}
+showAd(); setInterval(showAd, 12000);
+</script></body></html>

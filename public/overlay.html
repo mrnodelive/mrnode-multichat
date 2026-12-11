@@ -1,0 +1,30 @@
+<!doctype html><html><head><meta charset="utf-8"><title>Multichat OBS</title>
+<style>
+html,body{margin:0;height:100%;background:transparent;font-family:Segoe UI,Arial,sans-serif;overflow:hidden}
+#c{position:absolute;left:0;right:0;bottom:0;padding:6px}
+.msg{display:flex;align-items:center;gap:6px;margin:3px 0;padding:3px 8px;border-radius:6px;width:fit-content;max-width:100%}
+.logo{display:inline-flex;align-items:center;justify-content:center;border-radius:4px;font-weight:700;flex:none}
+.emote{height:1.4em;vertical-align:middle}
+.bits{font-weight:700;margin-right:4px}
+</style></head><body><div id="c"></div>
+<script src="/common.js"></script>
+<script>
+const q = new URLSearchParams(location.search);
+const bg = q.get('bg') || 'none', op = (+q.get('op') || 100) / 100, ol = q.get('ol') === '1', fs = +q.get('fs') || 22;
+const only = (q.get('pf') || '').split(',').filter(Boolean);
+const white = bg === 'white';
+const c = document.getElementById('c');
+c.style.fontSize = fs + 'px';
+connectWS(d => {
+  if (d.type !== 'chat' || (only.length && !only.includes(d.msg.platform))) return;
+  const r = renderMsg(d.msg, Math.round(fs * 0.95));
+  const fg = white ? '#000' : '#fff';
+  r.style.color = fg;
+  if (bg === 'black') r.style.background = 'rgba(0,0,0,' + op + ')';
+  else if (white) r.style.background = 'rgba(255,255,255,' + op + ')';
+  else r.style.opacity = op;
+  if (ol) r.style.textShadow = white ? '-1px -1px #fff,1px -1px #fff,-1px 1px #fff,1px 1px #fff' : '-1px -1px #000,1px -1px #000,-1px 1px #000,1px 1px #000,0 0 4px #000';
+  c.appendChild(r);
+  while (c.children.length > 14) c.removeChild(c.firstChild);
+});
+</script></body></html>

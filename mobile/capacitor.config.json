@@ -1,0 +1,6 @@
+{
+  "appId": "com.mrnode.multichat",
+  "appName": "MRnode Multichat",
+  "webDir": "www",
+  "server": { "cleartext": true, "androidScheme": "https", "allowNavigation": ["*"] }
+}

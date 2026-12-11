@@ -113,8 +113,8 @@
   const CONN = { twitch, youtube };
   const links = [], stops = new Map(); let nid = 1, onMsg = () => {};
   const pushLinks = () => {
-    onMsg({ type: 'links', links: links.map(l => ({ id: l.id, platform: l.platform, label: l.label, status: l.status, note: l.note })) });
     try { localStorage.setItem('saved', JSON.stringify(links.map(l => [l.platform, l.input]))); } catch (e) {}
+    try { onMsg({ type: 'links', links: links.map(l => ({ id: l.id, platform: l.platform, label: l.label, status: l.status, note: l.note })) }); } catch (e) { console.error(e); }
   };
   function add(platform, input) {
     const p = parseTarget(platform, input);

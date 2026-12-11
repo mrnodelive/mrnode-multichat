@@ -1,6 +1,6 @@
 {
   "name": "mrnode-multichat",
-  "version": "0.4.0",
+  "version": "0.4.1",
   "description": "Chat unificado de TikTok, YouTube, Kick y Twitch con chatbot de voz",
   "main": "main.js",
   "scripts": {

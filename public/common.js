@@ -71,3 +71,23 @@ const serverHub = {
   },
   remove: id => fetch('/api/remove', { method: 'POST', body: JSON.stringify({ id }) })
 };
+
+const PREF = () => window.Capacitor && window.Capacitor.Plugins && window.Capacitor.Plugins.Preferences;
+if (LOCAL) {
+  const _set = Storage.prototype.setItem;
+  Storage.prototype.setItem = function (k, v) {
+    _set.call(this, k, v);
+    const p = PREF();
+    if (p && this === window.localStorage) p.set({ key: k, value: String(v) }).catch(() => {});
+  };
+}
+async function restorePrefs() {
+  const p = PREF();
+  if (!LOCAL || !p) return;
+  const job = (async () => {
+    for (const k of ['saved', 'bot', 'lang', 'voice', 'rt', 'pt']) {
+      try { const r = await p.get({ key: k }); if (r && r.value != null && localStorage.getItem(k) == null) localStorage.setItem(k, r.value); } catch (e) {}
+    }
+  })();
+  await Promise.race([job, new Promise(r => setTimeout(r, 1500))]);
+}

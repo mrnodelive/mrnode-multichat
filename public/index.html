@@ -43,6 +43,7 @@ footer .adl{color:#777;flex:none}#adtxt{overflow:hidden;text-overflow:ellipsis;w
 footer .sig{color:#888;flex:none}footer .don{display:flex;align-items:center;gap:10px;flex:none}footer .dtxt{color:#bbb}
 .b2{display:inline-block;flex:none;padding:5px 12px;border-radius:3px;background:#202020;border:1px solid #333;color:#e6e6e6;text-decoration:none;font-weight:600}
 .b2:hover{border-color:#6b1a1f}.b2.pp{background:#b3141c;border-color:#b3141c;color:#fff}
+.local #obs{display:none}
 .tabs{display:none}
 @media(max-width:800px){
  .tabs{display:flex;background:#141414;border-bottom:1px solid #2a2a2a}
@@ -71,6 +72,7 @@ footer .sig{color:#888;flex:none}footer .don{display:flex;align-items:center;gap
     <div id="err" style="color:#e5484d"></div>
    </div>
    <div id="list"><p class="empty">Aún no hay enlaces.</p></div>
+   <div id="dbg" style="color:#e5484d;font-size:11px;margin-top:6px"></div>
   </section>
   <section id="bot"><h3>Chatbot</h3>
    <label>Idioma de lectura</label>
@@ -105,6 +107,8 @@ footer .sig{color:#888;flex:none}footer .don{display:flex;align-items:center;gap
 <script src="/parse.js"></script>
 <script src="/local.js"></script>
 <script>
+(async () => {
+await restorePrefs();
 const $ = id => document.getElementById(id);
 const hub = LOCAL ? localHub : serverHub;
 let links = [], bot = JSON.parse(localStorage.getItem('bot') || '{}'), lanBase = location.origin;
@@ -118,7 +122,7 @@ $('plat').innerHTML = Object.entries(PLATFORMS).map(([k, v]) => {
   return '<option value="' + k + '"' + (ok ? '' : ' disabled') + '>' + v.name + (ok ? '' : (v.ready ? ' (solo PC)' : ' (pronto)')) + '</option>';
 }).join('');
 $('plat').value = Object.keys(PLATFORMS).find(k => LOCAL ? PLATFORMS[k].local : PLATFORMS[k].ready);
-if (LOCAL) { const o = $('obs'); if (o) o.remove(); }
+if (LOCAL) document.body.classList.add('local');
 $('plat').onchange = () => { $('url').placeholder = PLATFORMS[$('plat').value].hint; };
 $('plat').onchange();
 $('addbtn').onclick = () => { $('addbox').hidden = !$('addbox').hidden; };
@@ -163,38 +167,66 @@ function buildLink() {
 ['bg', 'op', 'ol', 'fs'].forEach(i => $(i).oninput = buildLink);
 $('copy').onclick = async () => { buildLink(); try { await navigator.clipboard.writeText($('olink').value); $('copy').textContent = 'Enlace copiado'; setTimeout(() => $('copy').textContent = 'Copiar enlace', 1500); } catch (e) { $('olink').select(); } };
 $('lang').value = localStorage.getItem('lang') || 'es-ES';
-const FEM = /sabina|helena|laura|elvira|dalia|salome|paulina|monica|lucia|elena|ximena|camila|zira|hazel|susan|jenny|aria|sonia|female|mujer|femen/i;
-const MAS = /raul|pablo|jorge|alvaro|diego|ricardo|gonzalo|david|mark|george|guy|ryan|carlos|andres|male|hombre|mascul/i;
+const FEM = /sabina|helena|laura|elvira|dalia|salome|paulina|monica|lucia|elena|ximena|camila|zira|hazel|susan|jenny|aria|sonia|female|mujer|femen|sfb|eef|ece|iod|esc/i;
+const MAS = /raul|pablo|jorge|alvaro|diego|ricardo|gonzalo|david|mark|george|guy|ryan|carlos|andres|male|hombre|mascul|eed|ese|esd|iol/i;
 const gender = v => FEM.test(v.name) ? 'f' : MAS.test(v.name) ? 'm' : '?';
-let voices = [];
 const TTS = window.speechSynthesis;
-function loadVoices() {
-  if (!TTS) return;
-  const lp = $('lang').value.slice(0, 2), all = TTS.getVoices();
-  voices = all.filter(v => v.lang.toLowerCase().startsWith(lp));
-  if (!voices.length) voices = all;
-  $('voice').innerHTML = '';
-  if (!voices.length) { const o = document.createElement('option'); o.value = ''; o.textContent = 'Voz predeterminada del sistema'; $('voice').appendChild(o); }
-  voices.forEach(v => { const o = document.createElement('option'); o.value = v.name; o.textContent = v.name.replace(/^Microsoft /, '') + ' (' + v.lang + ')'; $('voice').appendChild(o); });
-  const sv = localStorage.getItem('voice');
-  if (sv && voices.some(v => v.name === sv)) $('voice').value = sv;
+const NTTS = () => window.Capacitor && window.Capacitor.Plugins && window.Capacitor.Plugins.TextToSpeech;
+let voices = [];
+async function fetchVoices() {
+  const n = NTTS();
+  if (n) { try { const r = await n.getSupportedVoices(); if (r.voices && r.voices.length) return r.voices.map((v, i) => ({ name: v.name || v.voiceURI, lang: v.lang || '', idx: i, native: true })); } catch (e) {} }
+  return TTS ? TTS.getVoices().map(v => ({ name: v.name, lang: v.lang, obj: v })) : [];
 }
+async function loadVoices() {
+  const all = await fetchVoices(), lp = $('lang').value.slice(0, 2).toLowerCase();
+  const mine = all.filter(v => v.lang.toLowerCase().replace('_', '-').startsWith(lp));
+  voices = mine.concat(all.filter(v => !mine.includes(v)));
+  const sel = $('voice'); sel.innerHTML = '';
+  const add = (list, label) => {
+    if (!list.length) return;
+    const g = document.createElement('optgroup'); g.label = label;
+    list.forEach(v => { const o = document.createElement('option'); o.value = voices.indexOf(v); o.textContent = v.name.replace(/^Microsoft /, '') + ' (' + v.lang + ')'; g.appendChild(o); });
+    sel.appendChild(g);
+  };
+  if (!voices.length) { const o = document.createElement('option'); o.value = ''; o.textContent = 'Voz predeterminada del sistema'; sel.appendChild(o); return; }
+  add(mine, 'Idioma seleccionado'); add(voices.filter(v => !mine.includes(v)), 'Otros idiomas');
+  const sv = localStorage.getItem('voice'), i = voices.findIndex(v => v.name === sv);
+  sel.value = i >= 0 ? i : (mine.length ? voices.indexOf(mine[0]) : 0);
+}
+const curVoice = () => voices[+$('voice').value] || null;
 function saveVoice() {
-  localStorage.setItem('voice', $('voice').value); localStorage.setItem('rt', $('rt').value); localStorage.setItem('pt', $('pt').value);
+  const v = curVoice();
+  if (v) localStorage.setItem('voice', v.name);
+  localStorage.setItem('rt', $('rt').value); localStorage.setItem('pt', $('pt').value);
   $('rtv').textContent = $('rt').value; $('ptv').textContent = $('pt').value;
 }
-function say(text) {
-  if (!TTS) return;
-  const u = new SpeechSynthesisUtterance(text);
-  u.lang = $('lang').value; u.voice = voices.find(v => v.name === $('voice').value) || null;
-  u.rate = +$('rt').value; u.pitch = +$('pt').value;
-  TTS.speak(u);
+let q = [], talking = false;
+async function pump() {
+  if (talking) return; talking = true;
+  while (q.length) {
+    const text = q.shift(), v = curVoice(), n = NTTS();
+    try {
+      if (n && v && v.native) await n.speak({ text, lang: v.lang || $('lang').value, rate: +$('rt').value, pitch: +$('pt').value, volume: 1, voice: v.idx });
+      else if (n) await n.speak({ text, lang: $('lang').value, rate: +$('rt').value, pitch: +$('pt').value, volume: 1 });
+      else if (TTS) await new Promise(res => {
+        const u = new SpeechSynthesisUtterance(text);
+        u.lang = (v && v.lang) || $('lang').value; if (v && v.obj) u.voice = v.obj;
+        u.rate = +$('rt').value; u.pitch = +$('pt').value; u.onend = u.onerror = res; TTS.speak(u);
+      });
+    } catch (e) {}
+  }
+  talking = false;
 }
+function say(text) { if (q.length < 5) q.push(text); pump(); }
 function preset(g, n) {
-  const list = voices.filter(v => gender(v) === g), v = list[n] || list[0] || voices[0];
+  const known = voices.filter(v => gender(v) === g);
+  const list = known.length ? known : voices.filter(v => v.lang.toLowerCase().startsWith($('lang').value.slice(0, 2).toLowerCase()));
+  const v = list[n] || list[0] || voices[0];
   if (!v) return;
-  $('voice').value = v.name;
-  $('pt').value = list[n] ? (g === 'f' ? 1.1 : 0.9) : (g === 'f' ? (n ? 1.4 : 1.1) : (n ? 0.6 : 0.9));
+  $('voice').value = voices.indexOf(v);
+  const own = known.length && known[n];
+  $('pt').value = known.length ? (g === 'f' ? (own ? 1.1 : 1.4) : (own ? 0.9 : 0.6)) : (g === 'f' ? (n ? 1.5 : 1.25) : (n ? 0.55 : 0.75));
   $('rt').value = 1; saveVoice(); testVoice();
 }
 const testVoice = () => say($('lang').value.startsWith('es') ? 'Hola, así suena mi voz' : 'Hello, this is how my voice sounds');
@@ -203,14 +235,13 @@ $('rt').value = localStorage.getItem('rt') || 1; $('pt').value = localStorage.ge
 $('v-f1').onclick = () => preset('f', 0); $('v-f2').onclick = () => preset('f', 1);
 $('v-m1').onclick = () => preset('m', 0); $('v-m2').onclick = () => preset('m', 1);
 $('vtest').onclick = testVoice;
-$('lang').onchange = () => { localStorage.setItem('lang', $('lang').value); loadVoices(); };
-if (TTS) TTS.onvoiceschanged = loadVoices;
-loadVoices(); saveVoice();
+$('lang').onchange = async () => { localStorage.setItem('lang', $('lang').value); await loadVoices(); saveVoice(); };
+if (TTS) TTS.onvoiceschanged = () => loadVoices();
+loadVoices().then(saveVoice);
 function speak(m) {
-  if (!bot[m.platform] || !TTS || TTS.pending) return;
+  if (!bot[m.platform]) return;
   const text = m.parts.filter(p => p.t === 'text').map(p => p.v).join('').trim();
-  if (!text) return;
-  say(($('rname').checked ? m.user + ': ' : '') + text);
+  if (text) say(($('rname').checked ? m.user + ': ' : '') + text);
 }
 const chat = $('chat');
 hub.start(d => {
@@ -240,4 +271,7 @@ function showAd() {
   t.append(b, ' · ' + a[1]);
 }
 showAd(); setInterval(showAd, 12000);
+})();
+window.addEventListener('error', e => { const d = document.getElementById('dbg'); if (d) d.textContent = 'Error: ' + e.message; });
+window.addEventListener('unhandledrejection', e => { const d = document.getElementById('dbg'); if (d) d.textContent = 'Error: ' + (e.reason && e.reason.message || e.reason); });
 </script></body></html>
